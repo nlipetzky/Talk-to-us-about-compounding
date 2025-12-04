@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HelixForge: Compounding Konstellation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --bg-deep: #05080f;
+            --gold-primary: #eab308;
+            --gold-dim: #854d0e;
+            --gold-glow: #fbbf24;
+            --cyan-accent: #06b6d4;
+            --grid-line: rgba(234, 179, 8, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden; /* Lock scroll for poster feel */
+            /* Background Grid */
+            background-image: 
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 60px 60px;
+            background-position: center center;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Ambient Noise */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            z-index: 10;
+        }
+
+        /* Glow Utilities */
+        .text-glow { text-shadow: 0 0 15px rgba(251, 191, 36, 0.4); }
+        .border-glow { box-shadow: 0 0 20px rgba(234, 179, 8, 0.15), inset 0 0 20px rgba(234, 179, 8, 0.05); }
+        
+        /* The Konstellation System */
+        .system-container {
+            position: relative;
+            width: 600px;
+            height: 600px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .core-star {
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #fbbf24 0%, #854d0e 70%, transparent 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 40px var(--gold-primary), 0 0 80px var(--gold-dim);
+            z-index: 20;
+            animation: pulse-core 4s ease-in-out infinite;
+        }
+
+        /* Orbits */
+        .orbit {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(234, 179, 8, 0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .orbit-1 { width: 200px; height: 200px; animation: rotate-cw 20s linear infinite; border-color: rgba(234, 179, 8, 0.3); }
+        .orbit-2 { width: 350px; height: 350px; animation: rotate-ccw 35s linear infinite; border-style: dashed; }
+        .orbit-3 { width: 500px; height: 500px; animation: rotate-cw 60s linear infinite; opacity: 0.6; }
+
+        /* Nodes (Planets/Stars) */
+        .node {
+            position: absolute;
+            background: var(--bg-deep);
+            border: 1px solid var(--gold-primary);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.3);
+            z-index: 5;
+        }
+        
+        .node::after {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: var(--gold-glow);
+            border-radius: 50%;
+        }
+
+        /* Positioning Nodes on Orbits */
+        .node-sm { width: 12px; height: 12px; }
+        .node-md { width: 18px; height: 18px; }
+        
+        /* Specific Node Positions (Relative to their rotating orbit container) */
+        .pos-1 { top: -6px; } /* Top center */
+        .pos-2 { bottom: -6px; } /* Bottom center */
+        .pos-3 { left: -6px; }
+        .pos-4 { right: 50px; bottom: 50px; } /* Angled */
+
+        /* Connection Lines (Static SVG overlay) */
+        .connections-svg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            animation: rotate-cw 120s linear infinite; /* Very slow rotation of the grid */
+            opacity: 0.3;
+        }
+
+        /* Tech Crosshairs */
+        .tech-cross {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 1px solid transparent;
+        }
+        .tech-cross::before { content: ''; position: absolute; top: 9px; left: 0; width: 100%; height: 1px; background: var(--gold-dim); }
+        .tech-cross::after { content: ''; position: absolute; left: 9px; top: 0; height: 100%; width: 1px; background: var(--gold-dim); }
+
+        /* Keyframes */
+        @keyframes rotate-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes rotate-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+        @keyframes pulse-core {
+            0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 40px var(--gold-primary); }
+            50% { transform: scale(1.1); opacity: 0.9; box-shadow: 0 0 60px var(--gold-primary); }
+        }
+
+        /* Specific typography adjustments */
+        .headline-spacing { letter-spacing: 0.15em; }
+        .subhead-spacing { letter-spacing: 0.3em; }
+
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Noise Texture -->
+    <div class="noise-overlay"></div>
+
+    <!-- Decorative Corner UI -->
+    <div class="absolute top-8 left-8 flex flex-col gap-1 opacity-60">
+        <div class="text-[10px] text-yellow-600 font-mono tracking-widest">SYS.CONFIG.09</div>
+        <div class="w-16 h-px bg-yellow-800"></div>
+    </div>
+    
+    <div class="absolute bottom-8 right-8 flex flex-col items-end gap-1 opacity-60">
+        <div class="w-16 h-px bg-yellow-800"></div>
+        <div class="text-[10px] text-yellow-600 font-mono tracking-widest">HELIX_FORGE // 2025</div>
+    </div>
+
+    <!-- MAIN VISUAL: The Konstellation System -->
+    <div class="system-container scale-75 md:scale-100">
+        
+        <!-- Background SVG Web (Static geometric connection) -->
+        <svg class="connections-svg" viewBox="0 0 600 600">
+            <!-- A subtle hex grid connecting the space -->
+            <polygon points="300,50 516,175 516,425 300,550 84,425 84,175" fill="none" stroke="#eab308" stroke-width="0.5" stroke-dasharray="5,5"/>
+            <circle cx="300" cy="300" r="150" fill="none" stroke="#06b6d4" stroke-width="0.5" opacity="0.5"/>
+            <!-- Radial lines -->
+            <line x1="300" y1="300" x2="300" y2="50" stroke="#854d0e" stroke-width="0.5" opacity="0.3"/>
+            <line x1="300" y1="300" x2="516" y2="425" stroke="#854d0e" stroke-width="0.5" opacity="0.3"/>
+            <line x1="300" y1="300" x2="84" y2="425" stroke="#854d0e" stroke-width="0.5" opacity="0.3"/>
+        </svg>
+
+        <!-- Orbit 3 (Outer) -->
+        <div class="orbit orbit-3">
+            <div class="node node-md pos-1" style="top: 15%; left: 15%;"></div>
+            <div class="node node-md pos-2" style="bottom: 15%; right: 15%;"></div>
+            <div class="absolute text-[9px] text-yellow-700 tracking-widest font-mono top-4">MACRO_CYCLE</div>
+        </div>
+
+        <!-- Orbit 2 (Middle) -->
+        <div class="orbit orbit-2">
+            <div class="node node-sm pos-1"></div>
+            <div class="node node-sm pos-3" style="left: auto; right: -6px;"></div>
+            <div class="node node-sm" style="bottom: 40px; left: 40px;"></div>
+            <!-- Data Arc -->
+            <div class="absolute w-full h-full border border-cyan-900/50 rounded-full border-t-transparent border-l-transparent rotate-45 pointer-events-none"></div>
+        </div>
+
+        <!-- Orbit 1 (Inner) -->
+        <div class="orbit orbit-1">
+            <div class="node node-sm pos-1" style="background: var(--gold-primary);"></div>
+            <div class="node node-sm pos-2"></div>
+        </div>
+
+        <!-- The Core -->
+        <div class="core-star flex items-center justify-center">
+            <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+        </div>
+
+    </div>
+
+    <!-- TEXT CONTENT LAYER -->
+    <div class="absolute z-30 flex flex-col items-center text-center gap-6 mt-[450px]">
+        
+        <!-- Headline -->
+        <div class="relative">
+            <h1 class="text-4xl md:text-6xl font-bold uppercase text-white text-glow headline-spacing leading-tight">
+                Talk to us about<br>
+                <span class="text-yellow-500">Compounding</span>
+            </h1>
+            
+            <!-- Tech lines around headline -->
+            <div class="absolute -left-8 top-1/2 w-4 h-px bg-yellow-600"></div>
+            <div class="absolute -right-8 top-1/2 w-4 h-px bg-yellow-600"></div>
+        </div>
+
+        <!-- Subtext -->
+        <div class="max-w-md px-6 py-2 border-l border-r border-yellow-900/50 bg-black/40 backdrop-blur-sm">
+            <p class="text-xs md:text-sm text-yellow-100/70 subhead-spacing uppercase font-light">
+                Strategic Alignment // Network Effects // Exponential ROI
+            </p>
+        </div>
+
+        <!-- CTA Button (Visual only) -->
+        <div class="mt-4 group cursor-pointer">
+            <div class="px-8 py-3 border border-yellow-600/50 text-yellow-500 text-xs font-bold tracking-[0.25em] uppercase transition-all duration-300 group-hover:bg-yellow-500 group-hover:text-black group-hover:shadow-[0_0_20px_rgba(234,179,8,0.4)]">
+                Initialize Sequence
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Tech Crosshairs positioned around screen -->
+    <div class="tech-cross top-12 left-1/2 -translate-x-1/2 opacity-50"></div>
+    <div class="tech-cross bottom-12 left-1/2 -translate-x-1/2 opacity-50"></div>
+    <div class="tech-cross top-1/2 left-12 -translate-y-1/2 opacity-50"></div>
+    <div class="tech-cross top-1/2 right-12 -translate-y-1/2 opacity-50"></div>
+
+</body>
+</html>
